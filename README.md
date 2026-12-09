@@ -8,7 +8,8 @@ Galvenā repozitorija
 - **Izvēlētais variants: tkinter**
 
 ## Plānotie uzlabojumi
-1. 
+1. Iespēju dzēst no saraksta
+2.
 
 ## Kā palaist?
 TODO: pievieno īsu lietotāja ceļvedi.
