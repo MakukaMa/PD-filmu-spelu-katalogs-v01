@@ -9,7 +9,8 @@ Galvenā repozitorija
 
 ## Plānotie uzlabojumi
 1. Iespēju dzēst no saraksta
-2.
+2. Iespēju Rediģēt saraksta daļas 
+3. Iespēju aizverot saglabāt pievienotos elementus arī pēc koda apstāšanās un restartēt sarakstu
 
 ## Kā palaist?
 TODO: pievieno īsu lietotāja ceļvedi.
