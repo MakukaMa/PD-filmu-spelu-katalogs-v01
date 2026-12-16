@@ -1,18 +1,64 @@
 # Filmu un spēļu katalogs v0.1 (B variants - Tkinter)
+import json  # PIEVIENOTS: ļauj saglabāt un ielādēt sarakstu JSON failā, lai dati nepazustu pēc aizvēršanas
+import os  # PIEVIENOTS: ļauj pārbaudīt, vai saglabātais fails jau eksistē uz datora
 import tkinter as tk
-from tkinter import messagebox  # Nepieciešams uznirstošajiem kļūdu, brīdinājuma un veiksmes logiem
+from tkinter import messagebox  # Nepieciešams uznirstošajiem kļūdu, brīdinājuma, jautājuma un veiksmes logiem
 
-# Galvenais datu saraksts: katrs elements ir vārdnīca (dict) ar viena ieraksta laukiem.
-# Programma strādā tikai ar funkcijām (def), bez klases (class), kā prasīts uzdevumā.
-katalogs = [
+# PIEVIENOTS: Faila nosaukums, kurā tiks glabāts saraksts starp programmas palaišanas reizēm.
+DATU_FAILS = "katalogs_dati.json"
+
+# PIEVIENOTS: Sākotnējais noklusējuma saraksts, pie kura var atgriezties, restartējot sarakstu.
+SAKOTNEJAIS_KATALOGS = [
     {"nosaukums": "Interstellar", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 9, "statuss": "Pabeigts"},
     {"nosaukums": "The Witcher 3", "tips": "Spēle", "zanrs": "RPG", "vertejums": 10, "statuss": "Pabeigts"},
     {"nosaukums": "Dune: Part Two", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 0, "statuss": "Plānots"},
     {"nosaukums": "Minecraft", "tips": "Spēle", "zanrs": "Sandbox", "vertejums": 8, "statuss": "Pabeigts"}
 ]
 
-# PIEVIENOTS: Glabā rediģējamā ieraksta indeksu sarakstā 'katalogs'.
-# None nozīmē, ka pašlaik tiek pievienots jauns ieraksts; skaitlis (0, 1, ...) nozīmē, ka tiek rediģēts konkrēts ieraksts.
+
+# PIEVIENOTS: Saglabā pašreizējo 'katalogs' sarakstu JSON failā uz diska.
+def saglabat_faila():
+    """
+    Saglabā 'katalogs' sarakstu failā DATU_FAILS (JSON formātā),
+    lai dati saglabātos arī pēc programmas apstādināšanas vai loga aizvēršanas.
+    """
+    try:
+        with open(DATU_FAILS, "w", encoding="utf-8") as fails:
+            # ensure_ascii=False saglabā latviešu burtus (ā, ē, ī, ū, š, ž, ķ, ļ, ņ, č, ģ) lasāmus.
+            json.dump(katalogs, fails, ensure_ascii=False, indent=4)
+    except OSError as kluda:
+        messagebox.showerror("Saglabāšanas kļūda", f"Neizdevās saglabāt datus failā:\n{kluda}")
+
+
+# PIEVIENOTS: Ielādē datus no JSON faila, ja tāds jau eksistē; citādi izmanto sākotnējo sarakstu.
+def ieladet_no_faila():
+    """
+    Ielādē sarakstu no DATU_FAILS, ja fails pastāv un ir derīgs JSON.
+    Ja fails vēl neeksistē, atgriež noklusējuma saraksta kopiju.
+    Ja fails ir bojāts, parāda brīdinājumu un atgriež noklusējuma saraksta kopiju, lai programma neapstātos.
+    """
+    if not os.path.exists(DATU_FAILS):
+        return [ieraksts.copy() for ieraksts in SAKOTNEJAIS_KATALOGS]
+
+    try:
+        with open(DATU_FAILS, "r", encoding="utf-8") as fails:
+            ieladetie_dati = json.load(fails)
+        if isinstance(ieladetie_dati, list):
+            return ieladetie_dati
+    except (OSError, json.JSONDecodeError):
+        messagebox.showwarning(
+            "Brīdinājums",
+            "Saglabāto datu failu neizdevās nolasīt. Tiek ielādēts sākotnējais saraksts."
+        )
+
+    return [ieraksts.copy() for ieraksts in SAKOTNEJAIS_KATALOGS]
+
+
+# Galvenais datu saraksts: katrs elements ir vārdnīca (dict) ar viena ieraksta laukiem.
+# PIEVIENOTS: Sākumā tiek ielādēts no faila (ja tāds jau ir), lai saglabātos iepriekš pievienotie elementi.
+katalogs = ieladet_no_faila()
+
+# Glabā rediģējamā ieraksta indeksu sarakstā 'katalogs' (None = pievienošanas režīms).
 redigejamais_indekss = None
 
 
@@ -25,7 +71,6 @@ def validet_datus(nosaukums, zanrs, vertejums_teksts, tips, statuss):
     Ja viss ir kārtībā:
       - atgriež sakārtotu vārdnīcu ar attīrītiem tekstiem un skaitlisku vērtējumu (int).
     """
-    # Noņem liekās atstarpes sākumā un beigās (piemēram, "  Dune  " -> "Dune", bet "   " -> "").
     nosaukums_tirs = nosaukums.strip()
     zanrs_tirs = zanrs.strip()
     vertejums_tirs = vertejums_teksts.strip()
@@ -45,19 +90,16 @@ def validet_datus(nosaukums, zanrs, vertejums_teksts, tips, statuss):
         messagebox.showerror("Kļūda", "Vērtējuma lauks nedrīkst būt tukšs! Ievadi veselu skaitli no 0 līdz 10.")
         return None
 
-    # Mēģinām pārveidot tekstu par veselu skaitli (int) un noķeram ValueError, lai programma neapstātos.
     try:
         vertejums = int(vertejums_tirs)
     except ValueError:
         messagebox.showerror("Kļūda", "Vērtējumam jābūt veselam skaitlim no 0 līdz 10 (piemēram, 8), nevis tekstam!")
         return None
 
-    # Pārbaudām skaitliskās robežas — atļauti tikai skaitļi no 0 līdz 10 ieskaitot.
     if vertejums < 0 or vertejums > 10:
         messagebox.showerror("Kļūda", "Vērtējumam jābūt robežās no 0 līdz 10!")
         return None
 
-    # Visas pārbaudes izietas — atgriežam gatavu vārdnīcu.
     return {
         "nosaukums": nosaukums_tirs,
         "tips": tips,
@@ -70,12 +112,9 @@ def validet_datus(nosaukums, zanrs, vertejums_teksts, tips, statuss):
 def atjaunot_sarakstu():
     """
     Pārzīmē Listbox sarakstu ekrānā atbilstoši aktuālajam 'katalogs' sarakstam.
-    Izsaucama startā, pēc jauna ieraksta pievienošanas, pēc rediģēšanas un pēc dzēšanas.
     """
-    # Izdzēš visus iepriekšējos elementus no Listbox, lai nerastos dublikāti.
     saraksta_logs.delete(0, tk.END)
 
-    # enumerate(..., start=1) piešķir katram ierakstam kārtas numuru, sākot ar 1.
     for nr, ieraksts in enumerate(katalogs, start=1):
         teksts = (
             f"{nr}. {ieraksts['nosaukums']} ({ieraksts['tips']}) | "
@@ -86,7 +125,6 @@ def atjaunot_sarakstu():
         saraksta_logs.insert(tk.END, teksts)
 
 
-# PIEVIENOTS: Atsevišķa palīgfunkcija ievades lauku notīrīšanai un rediģēšanas režīma atiestatīšanai.
 def notirit_formas_rezimu():
     """
     Notīra ievades laukus, atiestata OptionMenu izvēlnes un atgriež formu
@@ -101,18 +139,13 @@ def notirit_formas_rezimu():
     ievade_vertejums.delete(0, tk.END)
     statuss_var.set("Pabeigts")
 
-    # Atgriež galvenās pogas tekstu un krāsu uz pievienošanas režīmu, un paslēpj "Atcelt" pogu.
     pievienot_poga.config(text="Pievienot", bg="#2563eb")
     atcelt_poga.grid_remove()
 
 
-# PIEVIENOTS: Ielādē sarakstā atzīmētā ieraksta datus ievades laukos, lai lietotājs varētu tos labot.
 def sakt_redigesanu():
     """
-    Sagatavo sarakstā izvēlēto ierakstu rediģēšanai:
-      1) pārbauda, vai Listbox ir atzīmēts kāds elements,
-      2) ieliek esošā ieraksta datus ievades laukos un OptionMenu izvēlnēs,
-      3) saglabā rediģējamā ieraksta indeksu un pārslēdz pogu uz "Saglabāt izmaiņas".
+    Sagatavo sarakstā izvēlēto ierakstu rediģēšanai, ielādējot tā datus ievades laukos.
     """
     global redigejamais_indekss
 
@@ -125,7 +158,6 @@ def sakt_redigesanu():
     ieraksts = katalogs[indekss]
     redigejamais_indekss = indekss
 
-    # Aizpildām laukus ar pašreizējām ieraksta vērtībām, lai lietotājam būtu ērti tās pamainīt.
     ievade_nosaukums.delete(0, tk.END)
     ievade_nosaukums.insert(0, ieraksts["nosaukums"])
 
@@ -139,19 +171,14 @@ def sakt_redigesanu():
 
     statuss_var.set(ieraksts["statuss"])
 
-    # Pārslēdzam pogu uz saglabāšanas režīmu un parādam "Atcelt" pogu.
     pievienot_poga.config(text="Saglabāt izmaiņas", bg="#16a34a")
     atcelt_poga.grid()
 
 
 def pievienot_ierakstu():
     """
-    Apstrādā galvenās formas pogas klikšķi:
-      1) nolasa vērtības no ievades laukiem un OptionMenu izvēlnēm,
-      2) validē tās ar validet_datus(),
-      3) ja redigejamais_indekss is None -> pievieno jaunu ierakstu sarakstam 'katalogs',
-         ja redigejamais_indekss nav None -> atjaunina esošo ierakstu konkrētajā indeksā,
-      4) notīra laukus, atjauno sarakstu un parāda paziņojumu.
+    Validē ievadi, pievieno jaunu ierakstu vai saglabā rediģēto ierakstu,
+    atjauno sarakstu un saglabā izmaiņas JSON failā.
     """
     global redigejamais_indekss
 
@@ -165,29 +192,27 @@ def pievienot_ierakstu():
     if apstradats_ieraksts is None:
         return
 
-    # PIEVIENOTS: Izšķir, vai tiek saglabāts labojums esošam elementam, vai pievienots jauns elements.
     if redigejamais_indekss is not None:
         katalogs[redigejamais_indekss] = apstradats_ieraksts
         notirit_formas_rezimu()
         atjaunot_sarakstu()
-        messagebox.showinfo("Atjaunināts", "Ieraksts veiksmīgi rediģēts!")
+        saglabat_faila()  # PIEVIENOTS: saglabā rediģēto sarakstu failā
+        messagebox.showinfo("Atjaunināts", "Ieraksts veiksmīgi rediģēts un saglabāts!")
     else:
         katalogs.append(apstradats_ieraksts)
         notirit_formas_rezimu()
         atjaunot_sarakstu()
-        messagebox.showinfo("Veiksmīgi", "Ieraksts pievienots katalogam!")
+        saglabat_faila()  # PIEVIENOTS: saglabā jauno ierakstu failā
+        messagebox.showinfo("Veiksmīgi", "Ieraksts pievienots un saglabāts!")
 
 
 def dzest_ierakstu():
     """
-    Dzēš lietotāja atzīmēto ierakstu no saraksta:
-      1) pārbauda, vai Listbox sarakstā ir atzīmēts kāds elements (curselection()),
-      2) ja nekas nav atzīmēts, parāda brīdinājuma logu un neko nedzēš,
-      3) ja elements ir atzīmēts, paņem tā indeksu, izņem no 'katalogs' ar .pop(indekss),
-         atjauno sarakstu un parāda paziņojumu.
+    Dzēš sarakstā atzīmēto ierakstu, atjauno sarakstu un saglabā izmaiņas JSON failā.
     """
-    izveletie = saraksta_logs.curselection()
+    global redigejamais_indekss
 
+    izveletie = saraksta_logs.curselection()
     if not izveletie:
         messagebox.showwarning("Brīdinājums", "Vispirms sarakstā uzklikšķini uz ieraksta, kuru vēlies dzēst!")
         return
@@ -195,22 +220,54 @@ def dzest_ierakstu():
     indekss = izveletie[0]
     dzestais_ieraksts = katalogs.pop(indekss)
 
-    # Ja dzēstais ieraksts tieši tajā brīdī bija atvērts rediģēšanai, atiestatām formu uz parastu režīmu.
     if redigejamais_indekss == indekss:
         notirit_formas_rezimu()
     elif redigejamais_indekss is not None and indekss < redigejamais_indekss:
-        # Ja izdzēsts ieraksts pirms rediģējamā, samazinām indeksu par 1, lai tas rādītu uz to pašu ierakstu.
         redigejamais_indekss -= 1
 
     atjaunot_sarakstu()
-    messagebox.showinfo("Dzēsts", f"Ieraksts '{dzestais_ieraksts['nosaukums']}' tika dzēsts no kataloga.")
+    saglabat_faila()  # PIEVIENOTS: saglabā izmaiņas failā pēc dzēšanas
+    messagebox.showinfo("Dzēsts", f"Ieraksts '{dzestais_ieraksts['nosaukums']}' tika dzēsts.")
+
+
+# PIEVIENOTS: Atiestata sarakstu uz sākotnējo noklusējuma sarakstu un atjaunina saglabāto failu.
+def restartet_sarakstu():
+    """
+    Pēc lietotāja apstiprinājuma atiestata 'katalogs' uz SAKOTNEJAIS_KATALOGS,
+    notīra rediģēšanas formu, atjauno sarakstu ekrānā un saglabā atjaunoto sarakstu failā.
+    """
+    apstiprinats = messagebox.askyesno(
+        "Restartēt sarakstu",
+        "Vai tiešām vēlies restartēt sarakstu uz sākotnējo?\nVisi papildus pievienotie un labotie ieraksti tiks atiestatīti."
+    )
+    if not apstiprinats:
+        return
+
+    global katalogs
+    katalogs = [ieraksts.copy() for ieraksts in SAKOTNEJAIS_KATALOGS]
+    notirit_formas_rezimu()
+    atjaunot_sarakstu()
+    saglabat_faila()
+    messagebox.showinfo("Restartēts", "Saraksts ir restartēts uz sākotnējo!")
+
+
+# PIEVIENOTS: Droša loga aizvēršanas apstrāde — pirms loga aizvēršanas saglabā sarakstu failā.
+def aizvert_logu():
+    """
+    Saglabā sarakstu failā un aizver galveno Tkinter logu.
+    """
+    saglabat_faila()
+    logs.destroy()
 
 
 # --- Galvenā loga un krāsu iestatījumi ---
 logs = tk.Tk()
 logs.title("Filmu un spēļu katalogs v0.1")
-logs.geometry("580x570")  # Pietiekams augstums visiem blokiem un darbību pogām
-logs.configure(bg="#f0f4f8")  # Gaišs fons galvenajam logam
+logs.geometry("580x570")
+logs.configure(bg="#f0f4f8")
+
+# PIEVIENOTS: Piesaista aizvert_logu() gadījumam, kad lietotājs aizver logu ar 'X' pogu.
+logs.protocol("WM_DELETE_WINDOW", aizvert_logu)
 
 # 1. bloks: Virsraksta Frame ar .grid().
 virsraksta_frame = tk.Frame(logs, bg="#1e3a5f", padx=10, pady=8)
@@ -223,21 +280,21 @@ tk.Label(
     font=("Arial", 13, "bold")
 ).grid(row=0, column=0)
 
-# 2. bloks: Saraksta Frame ar .grid(), kurā atrodas Listbox un pogas rediģēšanai / dzēšanai.
+# 2. bloks: Saraksta Frame ar .grid(), kurā atrodas Listbox un darbību pogas.
 saraksta_frame = tk.Frame(logs, bg="#f0f4f8", padx=10, pady=6)
 saraksta_frame.grid(row=1, column=0, sticky="ew")
 saraksta_logs = tk.Listbox(saraksta_frame, width=72, height=10, bg="white", fg="#111827")
 saraksta_logs.grid(row=0, column=0, columnspan=2)
 
-# PIEVIENOTS: Atsevišķs apakšbloks saraksta darbību pogām ("Rediģēt izvēlēto" un "Dzēst izvēlēto")
+# PIEVIENOTS: Pogu rinda zem saraksta — "Restartēt sarakstu", "Rediģēt izvēlēto" un "Dzēst izvēlēto".
 saraksta_pogas_frame = tk.Frame(saraksta_frame, bg="#f0f4f8")
 saraksta_pogas_frame.grid(row=1, column=0, columnspan=2, sticky="e", pady=(6, 0))
 
 tk.Button(
     saraksta_pogas_frame,
-    text="Rediģēt izvēlēto",
-    command=sakt_redigesanu,
-    bg="#d97706",  # Dzintara/oranža krāsa rediģēšanas darbībai
+    text="Restartēt sarakstu",
+    command=restartet_sarakstu,
+    bg="#475569",
     fg="white",
     padx=10,
     pady=4
@@ -245,13 +302,23 @@ tk.Button(
 
 tk.Button(
     saraksta_pogas_frame,
-    text="Dzēst izvēlēto",
-    command=dzest_ierakstu,
-    bg="#dc2626",  # Sarkana krāsa dzēšanas darbībai
+    text="Rediģēt izvēlēto",
+    command=sakt_redigesanu,
+    bg="#d97706",
     fg="white",
     padx=10,
     pady=4
-).grid(row=0, column=1)
+).grid(row=0, column=1, padx=(0, 6))
+
+tk.Button(
+    saraksta_pogas_frame,
+    text="Dzēst izvēlēto",
+    command=dzest_ierakstu,
+    bg="#dc2626",
+    fg="white",
+    padx=10,
+    pady=4
+).grid(row=0, column=2)
 
 # 3. bloks: Ievades lauku Frame ar .grid() režģi.
 ievades_frame = tk.Frame(logs, bg="#e2e8f0", padx=10, pady=10)
@@ -262,7 +329,7 @@ tk.Label(ievades_frame, text="Nosaukums:", bg="#e2e8f0").grid(row=0, column=0, s
 ievade_nosaukums = tk.Entry(ievades_frame, width=30, bg="white")
 ievade_nosaukums.grid(row=0, column=1, padx=6, pady=3)
 
-# Tipa izvēlne OptionMenu: ļauj izvēlēties tikai "Filma" vai "Spēle" (1. rinda)
+# Tipa izvēlne OptionMenu: ļauj izvēlēties tikai "Filma" vai "Spēle" (1. rinda)[cite: 1]
 tk.Label(ievades_frame, text="Tips (Filma/Spēle):", bg="#e2e8f0").grid(row=1, column=0, sticky="w", pady=3)
 tips_var = tk.StringVar(value="Filma")
 izvelne = tk.OptionMenu(ievades_frame, tips_var, "Filma", "Spēle")
@@ -274,19 +341,19 @@ tk.Label(ievades_frame, text="Žanrs:", bg="#e2e8f0").grid(row=2, column=0, stic
 ievade_zanrs = tk.Entry(ievades_frame, width=30, bg="white")
 ievade_zanrs.grid(row=2, column=1, padx=6, pady=3)
 
-# Vērtējuma ievades lauks (3. rinda) — paredzēts veselam skaitlim 0..10
+# Vērtējuma ievades lauks (3. rinda) — paredzēts veselam skaitlim 0..10[cite: 1]
 tk.Label(ievades_frame, text="Vērtējums (0-10):", bg="#e2e8f0").grid(row=3, column=0, sticky="w", pady=3)
 ievade_vertejums = tk.Entry(ievades_frame, width=12, bg="white")
 ievade_vertejums.grid(row=3, column=1, sticky="w", padx=6, pady=3)
 
-# Statusa izvēlne OptionMenu: novērš pareizrakstības kļūdas starp "Pabeigts" un "Plānots" (4. rinda)
+# Statusa izvēlne OptionMenu: novērš pareizrakstības kļūdas starp "Pabeigts" un "Plānots" (4. rinda)[cite: 1]
 tk.Label(ievades_frame, text="Statuss (Pabeigts/Plānots):", bg="#e2e8f0").grid(row=4, column=0, sticky="w", pady=3)
 statuss_var = tk.StringVar(value="Pabeigts")
 statuss_izvelne = tk.OptionMenu(ievades_frame, statuss_var, "Pabeigts", "Plānots")
 statuss_izvelne.config(bg="white")
 statuss_izvelne.grid(row=4, column=1, sticky="w", padx=6, pady=3)
 
-# PIEVIENOTS: Pogu rinda formas apakšā — "Pievienot" (rediģēšanas laikā kļūst par "Saglabāt izmaiņas") un "Atcelt"
+# Pogu rinda formas apakšā — "Pievienot" (rediģēšanas laikā "Saglabāt izmaiņas") un "Atcelt"
 darbibu_pogas_frame = tk.Frame(ievades_frame, bg="#e2e8f0")
 darbibu_pogas_frame.grid(row=5, column=0, columnspan=2, pady=10)
 
@@ -311,7 +378,7 @@ atcelt_poga = tk.Button(
     pady=4
 )
 atcelt_poga.grid(row=0, column=1)
-atcelt_poga.grid_remove()  # Sākotnēji paslēpta, parādās tikai rediģēšanas režīmā
+atcelt_poga.grid_remove()
 
 # Sākotnējā saraksta aizpildīšana un galvenā GUI cikla palaišana.
 atjaunot_sarakstu()
