@@ -1,9 +1,9 @@
 # Filmu un spēļu katalogs v0.1 (B variants - Tkinter)
 import tkinter as tk
-from tkinter import messagebox  # Nepieciešams uznirstošajiem kļūdu un veiksmes logiem (messagebox.showerror / showinfo)
+from tkinter import messagebox  # Nepieciešams uznirstošajiem kļūdu, brīdinājuma un veiksmes logiem
 
 # Galvenais datu saraksts: katrs elements ir vārdnīca (dict) ar viena ieraksta laukiem.
-# Programma strādā tikai ar funkcijām (def), bez klases (class), kā prasīts uzdevumā.
+# Programma strādā tikai ar funkcijām (def), bez klases (class), kā prasīts uzdevumā[cite: 1].
 katalogs = [
     {"nosaukums": "Interstellar", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 9, "statuss": "Pabeigts"},
     {"nosaukums": "The Witcher 3", "tips": "Spēle", "zanrs": "RPG", "vertejums": 10, "statuss": "Pabeigts"},
@@ -26,34 +26,29 @@ def validet_datus(nosaukums, zanrs, vertejums_teksts, tips, statuss):
     zanrs_tirs = zanrs.strip()
     vertejums_tirs = vertejums_teksts.strip()
 
-    # 1. Pārbaude: tukši teksta lauki vai tikai atstarpes.
-    # Ja lietotājs atstāj nosaukumu vai žanru tukšu vai ieraksta tikai atstarpes, ierakstu nepievieno.
+    # 1. Pārbaude: tukši teksta lauki vai tikai atstarpes[cite: 1].
     if nosaukums_tirs == "" or zanrs_tirs == "":
         messagebox.showerror("Kļūda", "Nosaukums un žanrs nedrīkst būt tukši vai saturēt tikai atstarpes!")
         return None
 
-    # 3. Pārbaude: atļautās vērtības laukiem "Tips" un "Statuss".
-    # Papildus OptionMenu izvēlnēm pārbaudām arī šeit kodā, lai vērtība vienmēr būtu tikai no atļautā saraksta.
+    # 3. Pārbaude: atļautās vērtības laukiem "Tips" un "Statuss"[cite: 1].
     if tips not in ["Filma", "Spēle"] or statuss not in ["Pabeigts", "Plānots"]:
         messagebox.showerror("Kļūda", "Nepareiza izvēle laukā Tips vai Statuss!")
         return None
 
-    # 2. Pārbaude: vērtējuma tips un robežas (0..10).
-    # Vispirms pārbaudām, vai vērtējuma lauks nav tukšs (lai int("") neizmestu neapstrādātu kļūdu).
+    # 2. Pārbaude: vērtējuma tips un robežas (0..10)[cite: 1].
     if vertejums_tirs == "":
         messagebox.showerror("Kļūda", "Vērtējuma lauks nedrīkst būt tukšs! Ievadi veselu skaitli no 0 līdz 10.")
         return None
 
-    # Mēģinām pārveidot tekstu par veselu skaitli (int).
-    # Ja lietotājs ieraksta piemēram "labs" vai "8.5", Python izmet ValueError, kuru noķeram ar except,
-    # lai programma neapstātos ("NEAVARĒ") un parādītu saprotamu kļūdas logu.
+    # Mēģinām pārveidot tekstu par veselu skaitli (int) un noķeram ValueError, lai programma neapstātos[cite: 1, 2].
     try:
         vertejums = int(vertejums_tirs)
     except ValueError:
         messagebox.showerror("Kļūda", "Vērtējumam jābūt veselam skaitlim no 0 līdz 10 (piemēram, 8), nevis tekstam!")
         return None
 
-    # Pārbaudām skaitliskās robežas — atļauti tikai skaitļi no 0 līdz 10 ieskaitot (piemēram, -5 un 15 tiek noraidīti).
+    # Pārbaudām skaitliskās robežas — atļauti tikai skaitļi no 0 līdz 10 ieskaitot[cite: 1, 2].
     if vertejums < 0 or vertejums > 10:
         messagebox.showerror("Kļūda", "Vērtējumam jābūt robežās no 0 līdz 10!")
         return None
@@ -71,13 +66,12 @@ def validet_datus(nosaukums, zanrs, vertejums_teksts, tips, statuss):
 def atjaunot_sarakstu():
     """
     Pārzīmē Listbox sarakstu ekrānā atbilstoši aktuālajam 'katalogs' sarakstam.
-    Izsaucama gan startā, gan pēc katra jauna ieraksta veiksmīgas pievienošanas.
+    Izsaucama startā, pēc jauna ieraksta pievienošanas un pēc ieraksta dzēšanas.
     """
     # Izdzēš visus iepriekšējos elementus no Listbox, lai nerastos dublikāti.
     saraksta_logs.delete(0, tk.END)
 
-    # enumerate(..., start=1) piešķir katram ierakstam kārtas numuru, sākot ar 1 (1., 2., 3., ...).
-    # Rindā tiek attēlots kārtas numurs, nosaukums, tips, žanrs, vērtējums un statuss.
+    # enumerate(..., start=1) piešķir katram ierakstam kārtas numuru, sākot ar 1[cite: 1].
     for nr, ieraksts in enumerate(katalogs, start=1):
         teksts = (
             f"{nr}. {ieraksts['nosaukums']} ({ieraksts['tips']}) | "
@@ -95,19 +89,16 @@ def pievienot_ierakstu():
       2) izsauc validet_datus(), lai pārbaudītu korektumu,
       3) ja dati derīgi, pievieno ierakstu 'katalogs', notīra laukus, atjauno sarakstu un rāda paziņojumu.
     """
-    # Nolasām ievadītās/izvēlētās vērtības no saskarnes elementiem.
     n = ievade_nosaukums.get()
     t = tips_var.get()
     z = ievade_zanrs.get()
     v_teksts = ievade_vertejums.get()
     s = statuss_var.get()
 
-    # Validējam datus; ja atgriežas None, kļūdas ziņojums jau parādīts un pārtraucam darbību.
     jauns_ieraksts = validet_datus(n, z, v_teksts, t, s)
     if jauns_ieraksts is None:
         return
 
-    # Pievienojam jauno ierakstu sarakstam atmiņā.
     katalogs.append(jauns_ieraksts)
 
     # Notīrām ievades laukus un atiestatām OptionMenu vērtības nākamajam ierakstam.
@@ -117,18 +108,40 @@ def pievienot_ierakstu():
     ievade_vertejums.delete(0, tk.END)
     statuss_var.set("Pabeigts")
 
-    # Atjaunojam redzamo sarakstu un informējam lietotāju par veiksmīgu pievienošanu.
     atjaunot_sarakstu()
     messagebox.showinfo("Veiksmīgi", "Ieraksts pievienots katalogam!")
+
+
+# PIEVIENOTS: Funkcija dzēš konkrētu sarakstā atzīmēto elementu no 'katalogs'.
+def dzest_ierakstu():
+    """
+    Dzēš lietotāja atzīmēto ierakstu no saraksta:
+      1) pārbauda, vai Listbox sarakstā ir atzīmēts kāds elements (curselection()),
+      2) ja nekas nav atzīmēts, parāda brīdinājuma logu un neko nedzēš,
+      3) ja elements ir atzīmēts, paņem tā indeksu, izņem no 'katalogs' ar .pop(indekss),
+         atjauno sarakstu (lai atjaunotos arī kārtas numuri) un parāda paziņojumu.
+    """
+    izveletie = saraksta_logs.curselection()  # Atgriež tuple ar atzīmētās rindas indeksu (piem., (0,)) vai ()
+
+    # Ja neviens ieraksts nav izvēlēts, informējam lietotāju.
+    if not izveletie:
+        messagebox.showwarning("Brīdinājums", "Vispirms sarakstā uzklikšķini uz ieraksta, kuru vēlies dzēst!")
+        return
+
+    indekss = izveletie[0]  # Paņemam pirmo (un vienīgo) atzīmētā elementa indeksu (0, 1, 2...)
+    dzestais_ieraksts = katalogs.pop(indekss)  # Izņem konkrēto vārdnīcu no 'katalogs' saraksta
+
+    atjaunot_sarakstu()  # Pārzīmē sarakstu bez dzēstā elementa un pārrēķina kārtas numurus
+    messagebox.showinfo("Dzēsts", f"Ieraksts '{dzestais_ieraksts['nosaukums']}' tika dzēsts no kataloga.")
 
 
 # --- Galvenā loga un krāsu iestatījumi ---
 logs = tk.Tk()
 logs.title("Filmu un spēļu katalogs v0.1")
-logs.geometry("580x530")  # Pietiekams platums un augstums, lai ietilptu visi bloki un teksta rindas
+logs.geometry("580x560")  # PIEVIENOTS: nedaudz lielāks augstums, lai ērti ietilptu arī dzēšanas poga
 logs.configure(bg="#f0f4f8")  # Gaišs fons galvenajam logam
 
-# 1. bloks: Virsraksta Frame ar .grid() (atdalīts no pārējiem blokiem, nevis vienā .pack() stabiņā).
+# 1. bloks: Virsraksta Frame ar .grid().
 virsraksta_frame = tk.Frame(logs, bg="#1e3a5f", padx=10, pady=8)
 virsraksta_frame.grid(row=0, column=0, sticky="ew")
 tk.Label(
@@ -139,13 +152,24 @@ tk.Label(
     font=("Arial", 13, "bold")
 ).grid(row=0, column=0)
 
-# 2. bloks: Saraksta Frame ar .grid(), kurā atrodas Listbox ar visiem ierakstiem.
+# 2. bloks: Saraksta Frame ar .grid(), kurā atrodas Listbox un poga izvēlētā elementa dzēšanai.
 saraksta_frame = tk.Frame(logs, bg="#f0f4f8", padx=10, pady=6)
 saraksta_frame.grid(row=1, column=0, sticky="ew")
 saraksta_logs = tk.Listbox(saraksta_frame, width=72, height=10, bg="white", fg="#111827")
 saraksta_logs.grid(row=0, column=0)
 
-# 3. bloks: Ievades lauku Frame ar .grid() režģi (rindu un kolonnu sakārtojums).
+# PIEVIENOTS: Poga "Dzēst izvēlēto" zem saraksta, kas izsauc dzest_ierakstu()
+tk.Button(
+    saraksta_frame,
+    text="Dzēst izvēlēto",
+    command=dzest_ierakstu,
+    bg="#dc2626",  # Sarkana krāsa, lai vizuāli izceltu dzēšanas darbību
+    fg="white",
+    padx=10,
+    pady=4
+).grid(row=1, column=0, sticky="e", pady=(6, 0))
+
+# 3. bloks: Ievades lauku Frame ar .grid() režģi.
 ievades_frame = tk.Frame(logs, bg="#e2e8f0", padx=10, pady=10)
 ievades_frame.grid(row=2, column=0, padx=10, pady=6, sticky="ew")
 
@@ -154,9 +178,9 @@ tk.Label(ievades_frame, text="Nosaukums:", bg="#e2e8f0").grid(row=0, column=0, s
 ievade_nosaukums = tk.Entry(ievades_frame, width=30, bg="white")
 ievade_nosaukums.grid(row=0, column=1, padx=6, pady=3)
 
-# Tipa izvēlne OptionMenu: ļauj izvēlēties tikai "Filma" vai "Spēle" (1. rinda)
+# Tipa izvēlne OptionMenu: ļauj izvēlēties tikai "Filma" vai "Spēle" (1. rinda)[cite: 1]
 tk.Label(ievades_frame, text="Tips (Filma/Spēle):", bg="#e2e8f0").grid(row=1, column=0, sticky="w", pady=3)
-tips_var = tk.StringVar(value="Filma")  # Noklusējuma vērtība
+tips_var = tk.StringVar(value="Filma")
 izvelne = tk.OptionMenu(ievades_frame, tips_var, "Filma", "Spēle")
 izvelne.config(bg="white")
 izvelne.grid(row=1, column=1, sticky="w", padx=6, pady=3)
@@ -166,19 +190,19 @@ tk.Label(ievades_frame, text="Žanrs:", bg="#e2e8f0").grid(row=2, column=0, stic
 ievade_zanrs = tk.Entry(ievades_frame, width=30, bg="white")
 ievade_zanrs.grid(row=2, column=1, padx=6, pady=3)
 
-# Vērtējuma ievades lauks (3. rinda) — paredzēts veselam skaitlim 0..10
+# Vērtējuma ievades lauks (3. rinda) — paredzēts veselam skaitlim 0..10[cite: 1]
 tk.Label(ievades_frame, text="Vērtējums (0-10):", bg="#e2e8f0").grid(row=3, column=0, sticky="w", pady=3)
 ievade_vertejums = tk.Entry(ievades_frame, width=12, bg="white")
 ievade_vertejums.grid(row=3, column=1, sticky="w", padx=6, pady=3)
 
-# Statusa izvēlne OptionMenu: novērš pareizrakstības kļūdas starp "Pabeigts" un "Plānots" (4. rinda)
+# Statusa izvēlne OptionMenu: novērš pareizrakstības kļūdas starp "Pabeigts" un "Plānots" (4. rinda)[cite: 1]
 tk.Label(ievades_frame, text="Statuss (Pabeigts/Plānots):", bg="#e2e8f0").grid(row=4, column=0, sticky="w", pady=3)
-statuss_var = tk.StringVar(value="Pabeigts")  # Noklusējuma vērtība
+statuss_var = tk.StringVar(value="Pabeigts")
 statuss_izvelne = tk.OptionMenu(ievades_frame, statuss_var, "Pabeigts", "Plānots")
 statuss_izvelne.config(bg="white")
 statuss_izvelne.grid(row=4, column=1, sticky="w", padx=6, pady=3)
 
-# Poga "Pievienot", kas izsauc pievienot_ierakstu() (5. rinda, apvienotas 2 kolonnas)
+# Poga "Pievienot", kas izsauc pievienot_ierakstu() (5. rinda)
 tk.Button(
     ievades_frame,
     text="Pievienot",
@@ -189,6 +213,6 @@ tk.Button(
     pady=4
 ).grid(row=5, column=0, columnspan=2, pady=10)
 
-# Sākotnējā saraksta aizpildīšana pirms loga parādīšanas un galvenā GUI cikla palaišana.
+# Sākotnējā saraksta aizpildīšana un galvenā GUI cikla palaišana.
 atjaunot_sarakstu()
 logs.mainloop()
